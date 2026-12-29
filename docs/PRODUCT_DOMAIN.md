@@ -49,7 +49,7 @@ Application observability uses signals such as errors, latency and traces to ask
 
 Freshness, volume and distribution depend on context. Compare equivalent windows within the same tenant and event type. A new stream may lack history. Duplicates can inflate counts, late batches can distort windows and invalid totals can bias statistics if excluded. A useful investigation states its denominator and missing evidence.
 
-Lineage is a dependency map. In the MVP customers will supply it manually. A link establishes a possible path of impact. Confirm actual harm with consumer evidence. Inventory might read only the order identifier, while analytics needs the total. Either could reject an entire malformed event.
+Lineage is a dependency map. Starting in V1 customers will supply it manually. A link establishes a possible path of impact. Confirm actual harm with consumer evidence. Inventory might read only the order identifier, while analytics needs the total. Either could reject an entire malformed event.
 
 ## Contracts and schema evolution
 
@@ -97,6 +97,8 @@ An illustrative migration would publish a separate version, check old and new pa
 A **violation** is a failed check. A **data-quality incident** groups related failures into a problem that a team can investigate and resolve. For example, hundreds of string totals might reflect one serialization change. A separate drop in shipment volume deserves its own investigation unless evidence connects the two.
 
 ### Planned business workflow
+
+This describes the full product. The [MVP](MVP_SCOPE.md) supports human investigation from incident evidence. Manual lineage and AI assistance in steps 6 and 7 arrive in V1.
 
 1. A tenant identifies producers and consumers, registers versioned contracts and records downstream dependencies.
 2. A producer publishes original events normally and independently sends copies in JSON batches to the REST ingestion API.

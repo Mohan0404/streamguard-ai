@@ -3,7 +3,7 @@
 ## Establish scope first
 
 1. Read the [README](README.md), [current phase](docs/PROJECT_PROGRESS.md), [domain guide](docs/PRODUCT_DOMAIN.md) and relevant [architecture decisions](docs/adr/001-out-of-band-monitoring.md). Inspect existing files and Git status. Preserve unrelated work.
-2. Implement only the authorized phase. Phase 0.1 permits documentation only. Do not scaffold frameworks, install dependencies, create migrations, provision infrastructure or implement APIs. Stop before Phase 0.2.
+2. Implement only the authorized phase. Phase 0.7 permits API documentation only. Read the [API design](docs/api/API_DESIGN.md), [database design](docs/DATABASE_DESIGN.md), [stack](docs/TECH_STACK.md), [requirements](docs/PRODUCT_REQUIREMENTS.md), [traceability matrix](docs/REQUIREMENTS_TRACEABILITY.md), [roadmap](docs/RELEASE_ROADMAP.md) and [architecture](docs/SYSTEM_ARCHITECTURE.md). Do not scaffold frameworks, install dependencies, create migrations, provision infrastructure or implement APIs. Stop before Phase 0.8.
 3. Document expected behavior, failure cases and acceptance criteria before implementation. Record unresolved choices in the tracker. Obtain owner approval for architecture changes and document accepted decisions in an ADR. A target stack entry alone does not authorize installation.
 
 ## Engineering priorities for future phases

@@ -1,0 +1,770 @@
+openapi: "3.1.1"
+info:
+  title: "StreamGuard private AI API"
+  version: "1.0.0"
+  description: "Phase 0.7 proposal only. Roles, scoping, errors and transaction references are defined in ENDPOINT_CATALOGUE.md and companion documents. All traffic requires HTTPS."
+servers: [{"url":"/internal/v1"}]
+paths:
+  /indexes/{version_id}:
+    put:
+      operationId: "indexDocument"
+      summary: "index document"
+      tags: ["PrivateAI"]
+      description: "V1 · Index authority. Enforce the full resource chain. T13 / Upsert / Task as defined in the endpoint catalogue."
+      security: [{"Service":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathversion_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/headerXTaskID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Manifest"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "502": {"$ref":"#/components/responses/Error502"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+        "504": {"$ref":"#/components/responses/Error504"}
+      x-release: "V1"
+      x-permission: "Index"
+      x-transaction: "T13"
+      x-idempotency: "Upsert"
+      x-audit: "Task"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/IndexInput"}
+    delete:
+      operationId: "purgeVectors"
+      summary: "purge vectors"
+      tags: ["PrivateAI"]
+      description: "V1 · Index authority. Enforce the full resource chain. T15 / Remove / Task as defined in the endpoint catalogue."
+      security: [{"Service":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathversion_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/headerXTaskID"},{"$ref":"#/components/parameters/headerXTenantID"},{"$ref":"#/components/parameters/headerXProjectID"}]
+      responses:
+        "204":
+          description: "No content"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "502": {"$ref":"#/components/responses/Error502"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+        "504": {"$ref":"#/components/responses/Error504"}
+      x-release: "V1"
+      x-permission: "Index"
+      x-transaction: "T15"
+      x-idempotency: "Remove"
+      x-audit: "Task"
+  /retrievals:
+    post:
+      operationId: "retrieveContext"
+      summary: "retrieve context"
+      tags: ["PrivateAI"]
+      description: "V1 · Retrieve authority. Enforce the full resource chain. retrieval / Compute / Task as defined in the endpoint catalogue."
+      security: [{"Service":[]}]
+      parameters: [{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/headerXTaskID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Matches"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "502": {"$ref":"#/components/responses/Error502"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+        "504": {"$ref":"#/components/responses/Error504"}
+      x-release: "V1"
+      x-permission: "Retrieve"
+      x-transaction: "retrieval"
+      x-idempotency: "Compute"
+      x-audit: "Task"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Retrieval"}
+  /investigation-drafts:
+    post:
+      operationId: "generateReport"
+      summary: "generate report"
+      tags: ["PrivateAI"]
+      description: "V1 · Generate authority. Enforce the full resource chain. T14 / Attempt / Task as defined in the endpoint catalogue."
+      security: [{"Service":[]}]
+      parameters: [{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/headerXTaskID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Draft"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "502": {"$ref":"#/components/responses/Error502"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+        "504": {"$ref":"#/components/responses/Error504"}
+      x-release: "V1"
+      x-permission: "Generate"
+      x-transaction: "T14"
+      x-idempotency: "Attempt"
+      x-audit: "Task"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Generation"}
+components:
+  securitySchemes:
+    Service:
+      type: "http"
+      scheme: "bearer"
+      bearerFormat: "service token"
+  parameters:
+    pathversion_id:
+      name: "version_id"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    headerXRequestID:
+      name: "X-Request-ID"
+      in: "header"
+      required: false
+      schema:
+        type: "string"
+        format: "uuid"
+    headerXTaskID:
+      name: "X-Task-ID"
+      in: "header"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    headerXTenantID:
+      name: "X-Tenant-ID"
+      in: "header"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    headerXProjectID:
+      name: "X-Project-ID"
+      in: "header"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+  responses:
+    Error400:
+      description: "Malformed request or invalid cursor"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error401:
+      description: "Missing or invalid credentials"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+        WWW-Authenticate:
+          description: "Challenge for expected credential"
+          schema:
+            type: "string"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error403:
+      description: "Insufficient permission or scope"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error404:
+      description: "Resource unavailable in scope"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error409:
+      description: "Business conflict or key reuse"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error412:
+      description: "Stale strong validator"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error413:
+      description: "Request exceeds size limit"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error415:
+      description: "Unsupported content type"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error422:
+      description: "Invalid request semantics or unregistered type"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error428:
+      description: "Required precondition absent"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error429:
+      description: "Budget exceeded"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+        Retry-After:
+          description: "Seconds until retry"
+          schema:
+            type: "integer"
+            minimum: 1
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error502:
+      description: "Invalid upstream response"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error500:
+      description: "Unexpected failure. Reconcile uncertain writes before retry."
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          required: true
+          schema: {"type":"string","format":"uuid"}
+      content:
+        application/problem+json:
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error503:
+      description: "Unavailable or overloaded"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+        Retry-After:
+          description: "Seconds until retry"
+          schema:
+            type: "integer"
+            minimum: 1
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error504:
+      description: "Upstream deadline exceeded"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+  schemas:
+    Problem:
+      description: "RFC 9457 with stable code and correlation. See ERROR_MODEL.md."
+      type: "object"
+      additionalProperties: false
+      properties:
+        type:
+          type: "string"
+          format: "uri-reference"
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        status:
+          type: "integer"
+          minimum: 400
+          maximum: 599
+        detail:
+          type: "string"
+          minLength: 1
+          maxLength: 1024
+        instance:
+          type: "string"
+          format: "uri-reference"
+        code:
+          type: "string"
+          minLength: 1
+          maxLength: 64
+        request_id:
+          type: "string"
+          format: "uuid"
+        errors:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              pointer:
+                type: "string"
+                minLength: 1
+                maxLength: 255
+              reason:
+                type: "string"
+                minLength: 1
+                maxLength: 120
+            required: ["pointer","reason"]
+          maxItems: 20
+      required: ["type","title","status","detail","instance","code","request_id"]
+      example:
+        type: "urn:streamguard:problem:invalid_request"
+        title: "Invalid request"
+        detail: "A required input is missing."
+        code: "invalid_request"
+        status: 400
+        instance: "urn:uuid:6eb07778-16cd-48cc-9882-148495c93090"
+        request_id: "6eb07778-16cd-48cc-9882-148495c93090"
+    IndexInput:
+      type: "object"
+      additionalProperties: false
+      properties:
+        schema_version:
+          const: "1.0"
+          type: "string"
+        tenant_id:
+          type: "string"
+          format: "uuid"
+        project_id:
+          type: "string"
+          format: "uuid"
+        task_id:
+          type: "string"
+          format: "uuid"
+        document_id:
+          type: "string"
+          format: "uuid"
+        content_sha256:
+          type: "string"
+          pattern: "^[a-f0-9]{64}$"
+        format:
+          type: "string"
+          enum: ["pdf","txt","md"]
+        content_base64:
+          type: "string"
+          minLength: 1
+          maxLength: 13981016
+          contentEncoding: "base64"
+        embedding_profile:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        chunk_profile:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+      required: ["schema_version","tenant_id","project_id","task_id","document_id","content_sha256","format","content_base64","embedding_profile","chunk_profile"]
+    Manifest:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version_id:
+          type: "string"
+          format: "uuid"
+        embedding_profile:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        dimensions:
+          type: "integer"
+          minimum: 1
+          maximum: 2147483647
+        chunks:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              ordinal:
+                type: "integer"
+                minimum: 0
+                maximum: 2147483647
+              vector_id:
+                type: "string"
+                format: "uuid"
+              chunk_digest:
+                type: "string"
+                minLength: 1
+                maxLength: 64
+            required: ["ordinal","vector_id","chunk_digest"]
+          maxItems: 4096
+      required: ["version_id","embedding_profile","dimensions","chunks"]
+    Retrieval:
+      type: "object"
+      additionalProperties: false
+      properties:
+        schema_version:
+          const: "1.0"
+          type: "string"
+        tenant_id:
+          type: "string"
+          format: "uuid"
+        project_id:
+          type: "string"
+          format: "uuid"
+        task_id:
+          type: "string"
+          format: "uuid"
+        allowed_versions:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              document_id:
+                type: "string"
+                format: "uuid"
+              version_id:
+                type: "string"
+                format: "uuid"
+            required: ["document_id","version_id"]
+          maxItems: 50
+          minItems: 1
+        query:
+          type: "string"
+          minLength: 1
+          maxLength: 1024
+        top_k:
+          type: "integer"
+          minimum: 1
+          maximum: 12
+      required: ["schema_version","tenant_id","project_id","task_id","allowed_versions","query","top_k"]
+    Matches:
+      type: "object"
+      additionalProperties: false
+      properties:
+        matches:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              document_id:
+                type: "string"
+                format: "uuid"
+              version_id:
+                type: "string"
+                format: "uuid"
+              vector_id:
+                type: "string"
+                format: "uuid"
+              excerpt:
+                type: "string"
+                minLength: 1
+                maxLength: 1024
+            required: ["document_id","version_id","vector_id","excerpt"]
+          maxItems: 12
+      required: ["matches"]
+      example:
+        matches: []
+    Generation:
+      type: "object"
+      additionalProperties: false
+      properties:
+        schema_version:
+          const: "1.0"
+          type: "string"
+        tenant_id:
+          type: "string"
+          format: "uuid"
+        project_id:
+          type: "string"
+          format: "uuid"
+        task_id:
+          type: "string"
+          format: "uuid"
+        incident_id:
+          type: "string"
+          format: "uuid"
+        prompt_revision:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        evidence:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              citation_id:
+                type: "string"
+                format: "uuid"
+              excerpt:
+                type: "string"
+                minLength: 1
+                maxLength: 1024
+            required: ["citation_id","excerpt"]
+          maxItems: 32
+        context:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              citation_id:
+                type: "string"
+                format: "uuid"
+              excerpt:
+                type: "string"
+                minLength: 1
+                maxLength: 1024
+              document_id:
+                type: "string"
+                format: "uuid"
+              version_id:
+                type: "string"
+                format: "uuid"
+            required: ["citation_id","excerpt","document_id","version_id"]
+          maxItems: 12
+      required: ["schema_version","tenant_id","project_id","task_id","incident_id","prompt_revision","evidence","context"]
+    Draft:
+      type: "object"
+      additionalProperties: false
+      properties:
+        observations:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              finding:
+                type: "string"
+                minLength: 1
+                maxLength: 1024
+              citation_ids:
+                type: "array"
+                items:
+                  type: "string"
+                  format: "uuid"
+                maxItems: 12
+                minItems: 1
+            required: ["finding","citation_ids"]
+          maxItems: 20
+        hypotheses:
+          type: "array"
+          items:
+            type: "string"
+            minLength: 1
+            maxLength: 1024
+          maxItems: 10
+        recommendations:
+          type: "array"
+          items:
+            type: "string"
+            minLength: 1
+            maxLength: 1024
+          maxItems: 10
+        limitations:
+          type: "array"
+          items:
+            type: "string"
+            minLength: 1
+            maxLength: 1024
+          maxItems: 10
+        insufficient_evidence:
+          type: "boolean"
+        model:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        input_tokens:
+          type: "string"
+          pattern: "^[0-9]+$"
+        output_tokens:
+          type: "string"
+          pattern: "^[0-9]+$"
+        estimated_usd:
+          type: "string"
+          pattern: "^[0-9]+([.][0-9]{1,6})?$"
+      required: ["observations","hypotheses","recommendations","limitations","insufficient_evidence","model"]
+      example:
+        observations: []
+        hypotheses: []
+        recommendations: []
+        limitations: ["No eligible evidence"]
+        insufficient_evidence: true
+        model: "fixture"

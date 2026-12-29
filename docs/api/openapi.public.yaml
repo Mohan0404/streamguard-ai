@@ -1,0 +1,4515 @@
+openapi: "3.1.1"
+info:
+  title: "StreamGuard public API"
+  version: "1.0.0"
+  description: "Phase 0.7 proposal only. Roles, scoping, errors and transaction references are defined in ENDPOINT_CATALOGUE.md and companion documents. All traffic requires HTTPS."
+servers: [{"url":"/api/v1"}]
+paths:
+  /auth/registrations:
+    post:
+      operationId: "registerUser"
+      summary: "register user"
+      tags: ["Authentication"]
+      description: "MVP · Guest authority. Enforce the full resource chain. create-account / Reconcile / Security as defined in the endpoint catalogue."
+      security: []
+      parameters: [{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "201":
+          description: "Created"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Location:
+              description: "Canonical resource or polling URI"
+              schema:
+                type: "string"
+                format: "uri-reference"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Account"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Guest"
+      x-transaction: "create-account"
+      x-idempotency: "Reconcile"
+      x-audit: "Security"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Registration"}
+  /auth/sessions:
+    post:
+      operationId: "login"
+      summary: "login"
+      tags: ["Authentication"]
+      description: "MVP · Guest authority. Enforce the full resource chain. create-family / Reconcile / Security as defined in the endpoint catalogue."
+      security: []
+      parameters: [{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/headerOrigin"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Set-Cookie:
+              description: "Set or clear secure refresh cookie"
+              schema:
+                type: "string"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Session"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Guest"
+      x-transaction: "create-family"
+      x-idempotency: "Reconcile"
+      x-audit: "Security"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Credentials"}
+  /auth/refresh:
+    post:
+      operationId: "refreshSession"
+      summary: "refresh session"
+      tags: ["Authentication"]
+      description: "MVP · Refresh authority. Enforce the full resource chain. T2 / Reconcile / Security as defined in the endpoint catalogue."
+      security: [{"Refresh":[]}]
+      parameters: [{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/headerOrigin"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Set-Cookie:
+              description: "Set or clear secure refresh cookie"
+              schema:
+                type: "string"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Session"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Refresh"
+      x-transaction: "T2"
+      x-idempotency: "Reconcile"
+      x-audit: "Security"
+  /auth/session:
+    delete:
+      operationId: "logout"
+      summary: "logout"
+      tags: ["Authentication"]
+      description: "MVP · Refresh authority. Enforce the full resource chain. revoke-family / Remove / Security as defined in the endpoint catalogue."
+      security: [{"Refresh":[]}]
+      parameters: [{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/headerOrigin"}]
+      responses:
+        "204":
+          description: "No content"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Set-Cookie:
+              description: "Set or clear secure refresh cookie"
+              schema:
+                type: "string"
+              required: true
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Refresh"
+      x-transaction: "revoke-family"
+      x-idempotency: "Remove"
+      x-audit: "Security"
+  /me:
+    get:
+      operationId: "getProfile"
+      summary: "get profile"
+      tags: ["Authentication"]
+      description: "MVP · User authority. Enforce the full resource chain. read / Safe / Security as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Account"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "User"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Security"
+  /tenants:
+    get:
+      operationId: "listTenants"
+      summary: "list tenants"
+      tags: ["Tenants"]
+      description: "MVP · User authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/TenantPage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "User"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+    post:
+      operationId: "createTenant"
+      summary: "create tenant"
+      tags: ["Tenants"]
+      description: "MVP · User authority. Enforce the full resource chain. T1 / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "201":
+          description: "Created"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Location:
+              description: "Canonical resource or polling URI"
+              schema:
+                type: "string"
+                format: "uri-reference"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Tenant"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "User"
+      x-transaction: "T1"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Name"}
+  /tenants/{tenant_id}:
+    get:
+      operationId: "getTenant"
+      summary: "get tenant"
+      tags: ["Tenants"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Tenant"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+    patch:
+      operationId: "renameTenant"
+      summary: "rename tenant"
+      tags: ["Tenants"]
+      description: "MVP · Owner authority. Enforce the full resource chain. rename / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Tenant"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Owner"
+      x-transaction: "rename"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Name"}
+  /tenants/{tenant_id}/memberships:
+    get:
+      operationId: "listMembers"
+      summary: "list members"
+      tags: ["Memberships"]
+      description: "MVP · Admin authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/MemberPage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Admin"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+    post:
+      operationId: "addMember"
+      summary: "add member"
+      tags: ["Memberships"]
+      description: "MVP · Admin authority. Enforce the full resource chain. T1 / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "201":
+          description: "Created"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Member"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Admin"
+      x-transaction: "T1"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/AddMember"}
+  /tenants/{tenant_id}/memberships/{user_id}:
+    patch:
+      operationId: "changeMemberRole"
+      summary: "change member role"
+      tags: ["Memberships"]
+      description: "MVP · Admin authority. Enforce the full resource chain. T1 / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathuser_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Member"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Admin"
+      x-transaction: "T1"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/RoleChange"}
+    delete:
+      operationId: "removeMember"
+      summary: "remove member"
+      tags: ["Memberships"]
+      description: "MVP · Admin authority. Enforce the full resource chain. T1 / Remove / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathuser_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "204":
+          description: "No content"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Admin"
+      x-transaction: "T1"
+      x-idempotency: "Remove"
+      x-audit: "Change"
+  /tenants/{tenant_id}/projects:
+    get:
+      operationId: "listProjects"
+      summary: "list projects"
+      tags: ["Projects"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/ProjectPage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+    post:
+      operationId: "createProject"
+      summary: "create project"
+      tags: ["Projects"]
+      description: "MVP · Admin authority. Enforce the full resource chain. quota-create / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "201":
+          description: "Created"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Location:
+              description: "Canonical resource or polling URI"
+              schema:
+                type: "string"
+                format: "uri-reference"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Project"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Admin"
+      x-transaction: "quota-create"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Name"}
+  /tenants/{tenant_id}/projects/{project_id}:
+    get:
+      operationId: "getProject"
+      summary: "get project"
+      tags: ["Projects"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Project"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+    patch:
+      operationId: "updateProject"
+      summary: "update project"
+      tags: ["Projects"]
+      description: "MVP · Admin authority. Enforce the full resource chain. project-state / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Project"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Admin"
+      x-transaction: "project-state"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/ProjectChange"}
+  /tenants/{tenant_id}/projects/{project_id}/sources:
+    get:
+      operationId: "listSources"
+      summary: "list sources"
+      tags: ["Sources"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/SourcePage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+    post:
+      operationId: "registerSource"
+      summary: "register source"
+      tags: ["Sources"]
+      description: "MVP · Edit authority. Enforce the full resource chain. quota-create / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "201":
+          description: "Created"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Location:
+              description: "Canonical resource or polling URI"
+              schema:
+                type: "string"
+                format: "uri-reference"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Source"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Edit"
+      x-transaction: "quota-create"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Name"}
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}:
+    get:
+      operationId: "getSource"
+      summary: "get source"
+      tags: ["Sources"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Source"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+    patch:
+      operationId: "updateSource"
+      summary: "update source"
+      tags: ["Sources"]
+      description: "MVP · Edit authority. Enforce the full resource chain. source-state / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Source"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Edit"
+      x-transaction: "source-state"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/SourceChange"}
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/api-keys:
+    get:
+      operationId: "listKeys"
+      summary: "list keys"
+      tags: ["Keys"]
+      description: "MVP · Admin authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/KeyPage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Admin"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+    post:
+      operationId: "issueKey"
+      summary: "issue key"
+      tags: ["Keys"]
+      description: "MVP · Admin authority. Enforce the full resource chain. provision / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "201":
+          description: "Created"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Key"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Admin"
+      x-transaction: "provision"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Provision"}
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/api-keys/{key_id}/rotations:
+    post:
+      operationId: "rotateKey"
+      summary: "rotate key"
+      tags: ["Keys"]
+      description: "MVP · Admin authority. Enforce the full resource chain. replace-key / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/pathkey_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "201":
+          description: "Created"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Key"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Admin"
+      x-transaction: "replace-key"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Provision"}
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/api-keys/{key_id}:
+    delete:
+      operationId: "revokeKey"
+      summary: "revoke key"
+      tags: ["Keys"]
+      description: "MVP · Admin authority. Enforce the full resource chain. revoke-key / Remove / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/pathkey_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "204":
+          description: "No content"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Admin"
+      x-transaction: "revoke-key"
+      x-idempotency: "Remove"
+      x-audit: "Change"
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/contracts:
+    get:
+      operationId: "listContracts"
+      summary: "list contracts"
+      tags: ["Contracts"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/ContractPage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+    post:
+      operationId: "createContract"
+      summary: "create contract"
+      tags: ["Contracts"]
+      description: "MVP · Edit authority. Enforce the full resource chain. T3 / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "201":
+          description: "Created"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Location:
+              description: "Canonical resource or polling URI"
+              schema:
+                type: "string"
+                format: "uri-reference"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Contract"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Edit"
+      x-transaction: "T3"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/ContractInput"}
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/contracts/{contract_id}:
+    get:
+      operationId: "getContract"
+      summary: "get contract"
+      tags: ["Contracts"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/pathcontract_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Contract"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/contracts/{contract_id}/versions:
+    post:
+      operationId: "publishVersion"
+      summary: "publish version"
+      tags: ["Contracts"]
+      description: "MVP · Edit authority. Enforce the full resource chain. T3 / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/pathcontract_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "201":
+          description: "Created"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Location:
+              description: "Canonical resource or polling URI"
+              schema:
+                type: "string"
+                format: "uri-reference"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Version"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Edit"
+      x-transaction: "T3"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Publish"}
+    get:
+      operationId: "listVersions"
+      summary: "list versions"
+      tags: ["Contracts"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/pathcontract_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/VersionInfoPage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/contracts/{contract_id}/versions/{version_id}:
+    get:
+      operationId: "getVersion"
+      summary: "get version"
+      tags: ["Contracts"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/pathcontract_id"},{"$ref":"#/components/parameters/pathversion_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Version"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/contracts/{contract_id}/activation:
+    get:
+      operationId: "getActivation"
+      summary: "get activation"
+      tags: ["Contracts"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/pathcontract_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            ETag:
+              description: "Strong opaque validator"
+              schema:
+                type: "string"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Activation"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+    put:
+      operationId: "activateVersion"
+      summary: "activate version"
+      tags: ["Contracts"]
+      description: "MVP · Edit authority. Enforce the full resource chain. T3 / Conditional / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/pathcontract_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/headerIfMatch"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            ETag:
+              description: "Strong opaque validator"
+              schema:
+                type: "string"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Activation"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "412": {"$ref":"#/components/responses/Error412"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "428": {"$ref":"#/components/responses/Error428"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Edit"
+      x-transaction: "T3"
+      x-idempotency: "Conditional"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Activate"}
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/contracts/{contract_id}/sample-validations:
+    post:
+      operationId: "validateSample"
+      summary: "validate sample"
+      tags: ["Contracts"]
+      description: "MVP · Edit authority. Enforce the full resource chain. preview / Compute / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/pathcontract_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Diagnostics"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Edit"
+      x-transaction: "preview"
+      x-idempotency: "Compute"
+      x-audit: "Access"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Sample"}
+  /ingestion/sources/{source_id}/batches:
+    post:
+      operationId: "submitBatch"
+      summary: "submit batch"
+      tags: ["Ingestion"]
+      description: "MVP · Producer authority. Enforce the full resource chain. T4–T8 / Durable / Receipt as defined in the endpoint catalogue."
+      security: [{"Producer":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/headerIdempotencyKey"}]
+      responses:
+        "200":
+          description: "Matching replay, current resource"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Location:
+              description: "Canonical resource or polling URI"
+              schema:
+                type: "string"
+                format: "uri-reference"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Batch"}
+        "201":
+          description: "Created"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Location:
+              description: "Canonical resource or polling URI"
+              schema:
+                type: "string"
+                format: "uri-reference"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Batch"}
+        "202":
+          description: "Durable pending work, poll Location"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Location:
+              description: "Canonical resource or polling URI"
+              schema:
+                type: "string"
+                format: "uri-reference"
+              required: true
+            Retry-After:
+              description: "Suggested polling delay in seconds"
+              schema:
+                type: "integer"
+                minimum: 1
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Batch"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Producer"
+      x-transaction: "T4–T8"
+      x-idempotency: "Durable"
+      x-audit: "Receipt"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/BatchInput"}
+  /ingestion/sources/{source_id}/batches/{batch_id}:
+    get:
+      operationId: "pollBatch"
+      summary: "poll batch"
+      tags: ["Ingestion"]
+      description: "MVP · Producer authority. Enforce the full resource chain. read / Safe / Receipt as defined in the endpoint catalogue."
+      security: [{"Producer":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/pathbatch_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Batch"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Producer"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Receipt"
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/batches:
+    get:
+      operationId: "listBatches"
+      summary: "list batches"
+      tags: ["Ingestion"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"},{"$ref":"#/components/parameters/queryfrom"},{"$ref":"#/components/parameters/queryto"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/BatchPage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/batches/{batch_id}:
+    get:
+      operationId: "getBatch"
+      summary: "get batch"
+      tags: ["Ingestion"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/pathbatch_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Batch"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/batches/{batch_id}/failures:
+    get:
+      operationId: "listFailures"
+      summary: "list failures"
+      tags: ["Ingestion"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/pathbatch_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/FailurePage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/quality-rules:
+    get:
+      operationId: "listRules"
+      summary: "list rules"
+      tags: ["Quality"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/RulePage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+    post:
+      operationId: "publishRule"
+      summary: "publish rule"
+      tags: ["Quality"]
+      description: "MVP · Edit authority. Enforce the full resource chain. revise-rule / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "201":
+          description: "Created"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Rule"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Edit"
+      x-transaction: "revise-rule"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/RuleInput"}
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/quality-rules/{rule_id}:
+    delete:
+      operationId: "retireRule"
+      summary: "retire rule"
+      tags: ["Quality"]
+      description: "MVP · Edit authority. Enforce the full resource chain. retire-rule / Remove / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/pathrule_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "204":
+          description: "No content"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Edit"
+      x-transaction: "retire-rule"
+      x-idempotency: "Remove"
+      x-audit: "Change"
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/metrics:
+    get:
+      operationId: "listMetrics"
+      summary: "list metrics"
+      tags: ["Quality"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"},{"$ref":"#/components/parameters/queryfrom"},{"$ref":"#/components/parameters/queryto"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/MetricPage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/projects/{project_id}/dashboard:
+    get:
+      operationId: "getDashboard"
+      summary: "get dashboard"
+      tags: ["Quality"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/queryfrom"},{"$ref":"#/components/parameters/queryto"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Dashboard"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/projects/{project_id}/incidents:
+    get:
+      operationId: "listIncidents"
+      summary: "list incidents"
+      tags: ["Incidents"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"},{"$ref":"#/components/parameters/querystatus"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/IncidentPage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/projects/{project_id}/incidents/{incident_id}:
+    get:
+      operationId: "getIncident"
+      summary: "get incident"
+      tags: ["Incidents"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathincident_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            ETag:
+              description: "Strong opaque validator"
+              schema:
+                type: "string"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Incident"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+    patch:
+      operationId: "transitionIncident"
+      summary: "transition incident"
+      tags: ["Incidents"]
+      description: "MVP · Edit authority. Enforce the full resource chain. T10 / Conditional / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathincident_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/headerIfMatch"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            ETag:
+              description: "Strong opaque validator"
+              schema:
+                type: "string"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Incident"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "412": {"$ref":"#/components/responses/Error412"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "428": {"$ref":"#/components/responses/Error428"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Edit"
+      x-transaction: "T10"
+      x-idempotency: "Conditional"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Transition"}
+  /tenants/{tenant_id}/projects/{project_id}/incidents/{incident_id}/events:
+    get:
+      operationId: "listTimeline"
+      summary: "list timeline"
+      tags: ["Incidents"]
+      description: "MVP · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathincident_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/TimelineEventPage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/audit-logs:
+    get:
+      operationId: "listAudit"
+      summary: "list audit"
+      tags: ["Audit"]
+      description: "MVP · Admin authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/AuditPage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Admin"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /health/live:
+    get:
+      operationId: "getLiveness"
+      summary: "get liveness"
+      tags: ["Operations"]
+      description: "MVP · Probe authority. Enforce the full resource chain. process / Safe / Probe as defined in the endpoint catalogue."
+      security: [{"Probe":[]}]
+      parameters: [{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Health"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Probe"
+      x-transaction: "process"
+      x-idempotency: "Safe"
+      x-audit: "Probe"
+  /health/ready:
+    get:
+      operationId: "getReadiness"
+      summary: "get readiness"
+      tags: ["Operations"]
+      description: "MVP · Probe authority. Enforce the full resource chain. readiness / Safe / Probe as defined in the endpoint catalogue."
+      security: [{"Probe":[]}]
+      parameters: [{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Health"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "MVP"
+      x-permission: "Probe"
+      x-transaction: "readiness"
+      x-idempotency: "Safe"
+      x-audit: "Probe"
+  /tenants/{tenant_id}/projects/{project_id}/dependencies:
+    get:
+      operationId: "listDependencies"
+      summary: "list dependencies"
+      tags: ["Lineage"]
+      description: "V1 · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/EdgePage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V1"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+    post:
+      operationId: "createDependency"
+      summary: "create dependency"
+      tags: ["Lineage"]
+      description: "V1 · Edit authority. Enforce the full resource chain. add-edge / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "201":
+          description: "Created"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Edge"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V1"
+      x-permission: "Edit"
+      x-transaction: "add-edge"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/Edge"}
+  /tenants/{tenant_id}/projects/{project_id}/dependencies/{upstream_id}/{downstream_id}:
+    delete:
+      operationId: "deleteDependency"
+      summary: "delete dependency"
+      tags: ["Lineage"]
+      description: "V1 · Edit authority. Enforce the full resource chain. remove-edge / Remove / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathupstream_id"},{"$ref":"#/components/parameters/pathdownstream_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "204":
+          description: "No content"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V1"
+      x-permission: "Edit"
+      x-transaction: "remove-edge"
+      x-idempotency: "Remove"
+      x-audit: "Change"
+  /tenants/{tenant_id}/projects/{project_id}/sources/{source_id}/impact:
+    get:
+      operationId: "getImpact"
+      summary: "get impact"
+      tags: ["Lineage"]
+      description: "V1 · View authority. Enforce the full resource chain. traverse / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathsource_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Impact"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V1"
+      x-permission: "View"
+      x-transaction: "traverse"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/projects/{project_id}/documents:
+    get:
+      operationId: "listDocuments"
+      summary: "list documents"
+      tags: ["Knowledge"]
+      description: "V1 · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/DocumentPage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V1"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+    post:
+      operationId: "createDocument"
+      summary: "create document"
+      tags: ["Knowledge"]
+      description: "V1 · Edit authority. Enforce the full resource chain. store-document / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "201":
+          description: "Created"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Location:
+              description: "Canonical resource or polling URI"
+              schema:
+                type: "string"
+                format: "uri-reference"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Document"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V1"
+      x-permission: "Edit"
+      x-transaction: "store-document"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            encoding:
+              file:
+                contentType: "application/pdf, text/plain, text/markdown"
+            schema: {"$ref":"#/components/schemas/Upload"}
+  /tenants/{tenant_id}/projects/{project_id}/documents/{document_id}:
+    get:
+      operationId: "getDocument"
+      summary: "get document"
+      tags: ["Knowledge"]
+      description: "V1 · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathdocument_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Document"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V1"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+    delete:
+      operationId: "deleteDocument"
+      summary: "delete document"
+      tags: ["Knowledge"]
+      description: "V1 · Edit authority. Enforce the full resource chain. T15 / Remove / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathdocument_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "204":
+          description: "No content"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V1"
+      x-permission: "Edit"
+      x-transaction: "T15"
+      x-idempotency: "Remove"
+      x-audit: "Change"
+  /tenants/{tenant_id}/projects/{project_id}/documents/{document_id}/versions:
+    post:
+      operationId: "uploadVersion"
+      summary: "upload version"
+      tags: ["Knowledge"]
+      description: "V1 · Edit authority. Enforce the full resource chain. store-revision / Reconcile / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathdocument_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "201":
+          description: "Created"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Location:
+              description: "Canonical resource or polling URI"
+              schema:
+                type: "string"
+                format: "uri-reference"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/DocumentVersion"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V1"
+      x-permission: "Edit"
+      x-transaction: "store-revision"
+      x-idempotency: "Reconcile"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            encoding:
+              file:
+                contentType: "application/pdf, text/plain, text/markdown"
+            schema: {"$ref":"#/components/schemas/Upload"}
+    get:
+      operationId: "listDocumentVersions"
+      summary: "list document versions"
+      tags: ["Knowledge"]
+      description: "V1 · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathdocument_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/DocumentVersionPage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V1"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/projects/{project_id}/documents/{document_id}/versions/{version_id}:
+    get:
+      operationId: "getDocumentVersion"
+      summary: "get document version"
+      tags: ["Knowledge"]
+      description: "V1 · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathdocument_id"},{"$ref":"#/components/parameters/pathversion_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/DocumentVersion"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V1"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/projects/{project_id}/incidents/{incident_id}/investigations:
+    post:
+      operationId: "requestInvestigation"
+      summary: "request investigation"
+      tags: ["Investigations"]
+      description: "V1 · Edit authority. Enforce the full resource chain. T14 / Durable / Change as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathincident_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/headerIdempotencyKey"}]
+      responses:
+        "200":
+          description: "Matching replay, current resource"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Location:
+              description: "Canonical resource or polling URI"
+              schema:
+                type: "string"
+                format: "uri-reference"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Investigation"}
+        "202":
+          description: "Durable pending work, poll Location"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+            Location:
+              description: "Canonical resource or polling URI"
+              schema:
+                type: "string"
+                format: "uri-reference"
+              required: true
+            Retry-After:
+              description: "Suggested polling delay in seconds"
+              schema:
+                type: "integer"
+                minimum: 1
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Investigation"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "409": {"$ref":"#/components/responses/Error409"}
+        "413": {"$ref":"#/components/responses/Error413"}
+        "415": {"$ref":"#/components/responses/Error415"}
+        "422": {"$ref":"#/components/responses/Error422"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V1"
+      x-permission: "Edit"
+      x-transaction: "T14"
+      x-idempotency: "Durable"
+      x-audit: "Change"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {"$ref":"#/components/schemas/InvestigationInput"}
+    get:
+      operationId: "listInvestigations"
+      summary: "list investigations"
+      tags: ["Investigations"]
+      description: "V1 · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathincident_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/InvestigationPage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V1"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/projects/{project_id}/incidents/{incident_id}/investigations/{investigation_id}:
+    get:
+      operationId: "getInvestigation"
+      summary: "get investigation"
+      tags: ["Investigations"]
+      description: "V1 · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathincident_id"},{"$ref":"#/components/parameters/pathinvestigation_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/Investigation"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V1"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/projects/{project_id}/incidents/{incident_id}/investigations/{investigation_id}/evidence:
+    get:
+      operationId: "listEvidence"
+      summary: "list evidence"
+      tags: ["Investigations"]
+      description: "V1 · View authority. Enforce the full resource chain. read / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/pathincident_id"},{"$ref":"#/components/parameters/pathinvestigation_id"},{"$ref":"#/components/parameters/headerXRequestID"},{"$ref":"#/components/parameters/querylimit"},{"$ref":"#/components/parameters/querycursor"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            application/json:
+              schema: {"$ref":"#/components/schemas/EvidencePage"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V1"
+      x-permission: "View"
+      x-transaction: "read"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+  /tenants/{tenant_id}/projects/{project_id}/updates:
+    get:
+      operationId: "streamProject"
+      summary: "stream project"
+      tags: ["Live"]
+      description: "V2 · View authority. Enforce the full resource chain. stream / Safe / Access as defined in the endpoint catalogue."
+      security: [{"Human":[]}]
+      parameters: [{"$ref":"#/components/parameters/pathtenant_id"},{"$ref":"#/components/parameters/pathproject_id"},{"$ref":"#/components/parameters/headerXRequestID"}]
+      responses:
+        "200":
+          description: "Successful result"
+          headers:
+            X-Request-ID:
+              description: "Opaque correlation ID"
+              schema:
+                type: "string"
+                format: "uuid"
+              required: true
+            Cache-Control:
+              description: "Private response"
+              schema:
+                type: "string"
+                const: "no-store"
+              required: true
+          content:
+            text/event-stream:
+              schema: {"$ref":"#/components/schemas/Stream"}
+        "400": {"$ref":"#/components/responses/Error400"}
+        "401": {"$ref":"#/components/responses/Error401"}
+        "403": {"$ref":"#/components/responses/Error403"}
+        "404": {"$ref":"#/components/responses/Error404"}
+        "429": {"$ref":"#/components/responses/Error429"}
+        "500": {"$ref":"#/components/responses/Error500"}
+        "503": {"$ref":"#/components/responses/Error503"}
+      x-release: "V2"
+      x-permission: "View"
+      x-transaction: "stream"
+      x-idempotency: "Safe"
+      x-audit: "Access"
+components:
+  securitySchemes:
+    Human:
+      type: "http"
+      scheme: "bearer"
+      bearerFormat: "JWT"
+    Refresh:
+      type: "apiKey"
+      in: "cookie"
+      name: "sg_refresh"
+    Producer:
+      type: "apiKey"
+      in: "header"
+      name: "X-Source-Key"
+    Probe:
+      type: "http"
+      scheme: "bearer"
+      bearerFormat: "probe token"
+  parameters:
+    headerXRequestID:
+      name: "X-Request-ID"
+      in: "header"
+      required: false
+      schema:
+        type: "string"
+        format: "uuid"
+    headerOrigin:
+      name: "Origin"
+      in: "header"
+      required: true
+      schema:
+        type: "string"
+        format: "uri"
+    querylimit:
+      name: "limit"
+      in: "query"
+      required: false
+      schema:
+        type: "integer"
+        minimum: 1
+        maximum: 100
+        default: 25
+    querycursor:
+      name: "cursor"
+      in: "query"
+      required: false
+      schema:
+        type: "string"
+        maxLength: 2048
+        minLength: 1
+    pathtenant_id:
+      name: "tenant_id"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    pathuser_id:
+      name: "user_id"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    pathproject_id:
+      name: "project_id"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    pathsource_id:
+      name: "source_id"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    pathkey_id:
+      name: "key_id"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    pathcontract_id:
+      name: "contract_id"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    pathversion_id:
+      name: "version_id"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    headerIfMatch:
+      name: "If-Match"
+      in: "header"
+      required: true
+      schema:
+        type: "string"
+        pattern: "^\"[A-Za-z0-9_-]{16,128}\"$"
+    headerIdempotencyKey:
+      name: "Idempotency-Key"
+      in: "header"
+      required: true
+      schema:
+        type: "string"
+        pattern: "^[A-Za-z0-9._~-]{1,128}$"
+    pathbatch_id:
+      name: "batch_id"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    queryfrom:
+      name: "from"
+      in: "query"
+      required: true
+      schema:
+        type: "string"
+        format: "date-time"
+        pattern: "Z$"
+    queryto:
+      name: "to"
+      in: "query"
+      required: true
+      schema:
+        type: "string"
+        format: "date-time"
+        pattern: "Z$"
+    pathrule_id:
+      name: "rule_id"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    querystatus:
+      name: "status"
+      in: "query"
+      required: true
+      schema:
+        type: "string"
+        enum: ["open","investigating","resolved"]
+    pathincident_id:
+      name: "incident_id"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    pathupstream_id:
+      name: "upstream_id"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    pathdownstream_id:
+      name: "downstream_id"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    pathdocument_id:
+      name: "document_id"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+    pathinvestigation_id:
+      name: "investigation_id"
+      in: "path"
+      required: true
+      schema:
+        type: "string"
+        format: "uuid"
+  responses:
+    Error400:
+      description: "Malformed request or invalid cursor"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error401:
+      description: "Missing or invalid credentials"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+        WWW-Authenticate:
+          description: "Challenge for expected credential"
+          schema:
+            type: "string"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error403:
+      description: "Insufficient permission or scope"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error404:
+      description: "Resource unavailable in scope"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error409:
+      description: "Business conflict or key reuse"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error412:
+      description: "Stale strong validator"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error413:
+      description: "Request exceeds size limit"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error415:
+      description: "Unsupported content type"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error422:
+      description: "Invalid request semantics or unregistered type"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error428:
+      description: "Required precondition absent"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error429:
+      description: "Budget exceeded"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+        Retry-After:
+          description: "Seconds until retry"
+          schema:
+            type: "integer"
+            minimum: 1
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error502:
+      description: "Invalid upstream response"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error500:
+      description: "Unexpected failure. Reconcile uncertain writes before retry."
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          required: true
+          schema: {"type":"string","format":"uuid"}
+      content:
+        application/problem+json:
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error503:
+      description: "Unavailable or overloaded"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+        Retry-After:
+          description: "Seconds until retry"
+          schema:
+            type: "integer"
+            minimum: 1
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+    Error504:
+      description: "Upstream deadline exceeded"
+      headers:
+        Cache-Control: {"required":true,"schema":{"type":"string","const":"no-store"}}
+        X-Request-ID:
+          description: "Opaque correlation ID"
+          schema:
+            type: "string"
+            format: "uuid"
+          required: true
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+  schemas:
+    Problem:
+      description: "RFC 9457 with stable code and correlation. See ERROR_MODEL.md."
+      type: "object"
+      additionalProperties: false
+      properties:
+        type:
+          type: "string"
+          format: "uri-reference"
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        status:
+          type: "integer"
+          minimum: 400
+          maximum: 599
+        detail:
+          type: "string"
+          minLength: 1
+          maxLength: 1024
+        instance:
+          type: "string"
+          format: "uri-reference"
+        code:
+          type: "string"
+          minLength: 1
+          maxLength: 64
+        request_id:
+          type: "string"
+          format: "uuid"
+        errors:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              pointer:
+                type: "string"
+                minLength: 1
+                maxLength: 255
+              reason:
+                type: "string"
+                minLength: 1
+                maxLength: 120
+            required: ["pointer","reason"]
+          maxItems: 20
+      required: ["type","title","status","detail","instance","code","request_id"]
+      example:
+        type: "urn:streamguard:problem:invalid_request"
+        title: "Invalid request"
+        detail: "A required input is missing."
+        code: "invalid_request"
+        status: 400
+        instance: "urn:uuid:6eb07778-16cd-48cc-9882-148495c93090"
+        request_id: "6eb07778-16cd-48cc-9882-148495c93090"
+    Credentials:
+      type: "object"
+      additionalProperties: false
+      properties:
+        email:
+          type: "string"
+          minLength: 1
+          maxLength: 254
+          format: "email"
+        password:
+          type: "string"
+          minLength: 1
+          maxLength: 256
+          writeOnly: true
+      required: ["email","password"]
+    Registration:
+      type: "object"
+      additionalProperties: false
+      properties:
+        email:
+          type: "string"
+          minLength: 1
+          maxLength: 254
+          format: "email"
+        password:
+          type: "string"
+          minLength: 1
+          maxLength: 256
+          writeOnly: true
+      required: ["email","password"]
+    Session:
+      type: "object"
+      additionalProperties: false
+      properties:
+        access_token:
+          type: "string"
+          minLength: 1
+          maxLength: 4096
+        expires_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+      required: ["access_token","expires_at"]
+    Account:
+      type: "object"
+      additionalProperties: false
+      properties:
+        user_id:
+          type: "string"
+          format: "uuid"
+        email:
+          type: "string"
+          minLength: 1
+          maxLength: 254
+          format: "email"
+      required: ["user_id","email"]
+    Name:
+      type: "object"
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+      required: ["name"]
+    Tenant:
+      type: "object"
+      additionalProperties: false
+      properties:
+        tenant_id:
+          type: "string"
+          format: "uuid"
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        status:
+          type: "string"
+          enum: ["active","suspended"]
+      required: ["tenant_id","name","status"]
+    Member:
+      type: "object"
+      additionalProperties: false
+      properties:
+        user_id:
+          type: "string"
+          format: "uuid"
+        role:
+          type: "string"
+          enum: ["owner","admin","engineer","viewer"]
+      required: ["user_id","role"]
+    AddMember:
+      type: "object"
+      additionalProperties: false
+      properties:
+        email:
+          type: "string"
+          minLength: 1
+          maxLength: 254
+          format: "email"
+        role:
+          type: "string"
+          enum: ["owner","admin","engineer","viewer"]
+      required: ["email","role"]
+    RoleChange:
+      type: "object"
+      additionalProperties: false
+      properties:
+        role:
+          type: "string"
+          enum: ["owner","admin","engineer","viewer"]
+      required: ["role"]
+    Project:
+      type: "object"
+      additionalProperties: false
+      properties:
+        project_id:
+          type: "string"
+          format: "uuid"
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        status:
+          type: "string"
+          enum: ["active","archived"]
+      required: ["project_id","name","status"]
+    ProjectChange:
+      type: "object"
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        status:
+          type: "string"
+          enum: ["active","archived"]
+      minProperties: 1
+    Source:
+      type: "object"
+      additionalProperties: false
+      properties:
+        source_id:
+          type: "string"
+          format: "uuid"
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        status:
+          type: "string"
+          enum: ["active","disabled"]
+        last_received_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+      required: ["source_id","name","status"]
+    SourceChange:
+      type: "object"
+      additionalProperties: false
+      properties:
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        status:
+          type: "string"
+          enum: ["active","disabled"]
+      minProperties: 1
+    Provision:
+      description: "Proposed protected provisioning handoff, blocked pending approval. Never include a source secret."
+      type: "object"
+      additionalProperties: false
+      properties:
+        provisioning_id:
+          type: "string"
+          format: "uuid"
+        expires_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+      required: ["provisioning_id"]
+    Key:
+      type: "object"
+      additionalProperties: false
+      properties:
+        key_id:
+          type: "string"
+          format: "uuid"
+        lookup_prefix:
+          type: "string"
+          minLength: 1
+          maxLength: 32
+        created_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+        expires_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+        revoked_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+      required: ["key_id","lookup_prefix","created_at"]
+    ContractInput:
+      type: "object"
+      additionalProperties: false
+      properties:
+        event_type:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+      required: ["event_type"]
+    Contract:
+      type: "object"
+      additionalProperties: false
+      properties:
+        contract_id:
+          type: "string"
+          format: "uuid"
+        event_type:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+      required: ["contract_id","event_type"]
+    Publish:
+      type: "object"
+      additionalProperties: false
+      properties:
+        schema:
+          type: "object"
+          maxProperties: 128
+      required: ["schema"]
+    VersionInfo:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version_id:
+          type: "string"
+          format: "uuid"
+        version_no:
+          type: "integer"
+          minimum: 1
+          maximum: 2147483647
+        created_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+      required: ["version_id","version_no","created_at"]
+    Version:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version_id:
+          type: "string"
+          format: "uuid"
+        version_no:
+          type: "integer"
+          minimum: 1
+          maximum: 2147483647
+        created_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+        schema:
+          type: "object"
+          maxProperties: 128
+      required: ["version_id","version_no","created_at","schema"]
+    Activation:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version_id:
+          type: ["string","null"]
+          format: "uuid"
+      required: ["version_id"]
+    Activate:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version_id:
+          type: "string"
+          format: "uuid"
+      required: ["version_id"]
+    Sample:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version_id:
+          type: "string"
+          format: "uuid"
+        payload: {}
+      required: ["version_id","payload"]
+    Diagnostics:
+      type: "object"
+      additionalProperties: false
+      properties:
+        valid:
+          type: "boolean"
+        errors:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              field_path:
+                type: "string"
+                minLength: 1
+                maxLength: 255
+              keyword:
+                type: "string"
+                minLength: 1
+                maxLength: 48
+            required: ["field_path","keyword"]
+          maxItems: 20
+      required: ["valid","errors"]
+    BatchInput:
+      type: "object"
+      additionalProperties: false
+      properties:
+        events:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              event_type:
+                type: "string"
+                minLength: 1
+                maxLength: 120
+              payload: {}
+              occurred_at:
+                type: "string"
+                format: "date-time"
+                pattern: "Z$"
+            required: ["event_type","payload"]
+          maxItems: 100
+          minItems: 1
+        versions:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              event_type:
+                type: "string"
+                minLength: 1
+                maxLength: 120
+              version_id:
+                type: "string"
+                format: "uuid"
+            required: ["event_type","version_id"]
+          maxItems: 100
+      required: ["events"]
+      example:
+        events: [{"event_type":"order.created","payload":{"amount":"25"}}]
+    Batch:
+      allOf:
+        - {"if": {"properties": {"status": {"const": "completed"}}}, "then": {"required": ["summary"]}, "else": {"not": {"required": ["summary"]}}}
+        - {"if": {"properties": {"status": {"const": "failed"}}}, "then": {"required": ["failure_code"]}, "else": {"not": {"required": ["failure_code"]}}}
+      type: "object"
+      additionalProperties: false
+      properties:
+        batch_id:
+          type: "string"
+          format: "uuid"
+        status:
+          type: "string"
+          enum: ["pending","processing","completed","failed"]
+        received_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+        event_count:
+          type: "integer"
+          minimum: 1
+          maximum: 100
+        pins:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              event_type:
+                type: "string"
+                minLength: 1
+                maxLength: 120
+              version_id:
+                type: "string"
+                format: "uuid"
+            required: ["event_type","version_id"]
+          maxItems: 100
+          minItems: 1
+        summary:
+          type: "object"
+          additionalProperties: false
+          properties:
+            total_count:
+              type: "integer"
+              minimum: 1
+              maximum: 100
+            valid_count:
+              type: "integer"
+              minimum: 0
+              maximum: 100
+            invalid_count:
+              type: "integer"
+              minimum: 0
+              maximum: 100
+            error_count:
+              type: "integer"
+              minimum: 0
+              maximum: 2147483647
+            invalid_positions:
+              type: "array"
+              items:
+                type: "integer"
+                minimum: 0
+                maximum: 99
+              maxItems: 100
+          required: ["total_count","valid_count","invalid_count","error_count","invalid_positions"]
+        failure_code:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+      required: ["batch_id","status","received_at","event_count","pins"]
+      example:
+        batch_id: "6eb07778-16cd-48cc-9882-148495c93090"
+        status: "completed"
+        event_count: 1
+        received_at: "2026-04-01T10:00:00Z"
+        pins: [{"event_type":"order.created","version_id":"a204f650-9971-44d5-9adc-7256bf761f45"}]
+        summary:
+          total_count: 1
+          valid_count: 0
+          invalid_count: 1
+          error_count: 1
+          invalid_positions: [0]
+    Failure:
+      type: "object"
+      additionalProperties: false
+      properties:
+        event_type:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        version_id:
+          type: "string"
+          format: "uuid"
+        event_position:
+          type: "integer"
+          minimum: 0
+          maximum: 99
+        field_path:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+        keyword:
+          type: "string"
+          minLength: 1
+          maxLength: 48
+      required: ["event_type","version_id","event_position","field_path","keyword"]
+    RuleInput:
+      if: {"properties":{"rule_kind":{"const":"null_rate"}}}
+      then: {"required":["field_path"],"properties":{"threshold":{"maximum":1}}}
+      else: {"not":{"required":["field_path"]},"properties":{"threshold":{"type":"integer"}}}
+      type: "object"
+      additionalProperties: false
+      properties:
+        rule_key:
+          type: "string"
+          minLength: 1
+          maxLength: 96
+        rule_kind:
+          type: "string"
+          enum: ["freshness","volume","null_rate"]
+        window_seconds:
+          type: "integer"
+          minimum: 1
+          maximum: 2592000
+        threshold:
+          type: "number"
+          minimum: 0
+        field_path:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+      required: ["rule_key","rule_kind","window_seconds","threshold"]
+    Rule:
+      type: "object"
+      additionalProperties: false
+      properties:
+        rule_key:
+          type: "string"
+          minLength: 1
+          maxLength: 96
+        rule_kind:
+          type: "string"
+          enum: ["freshness","volume","null_rate","schema","baseline"]
+        window_seconds:
+          type: "integer"
+          minimum: 1
+          maximum: 2592000
+        threshold:
+          type: "number"
+          minimum: 0
+        field_path:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+        rule_id:
+          type: "string"
+          format: "uuid"
+        revision:
+          type: "integer"
+          minimum: 1
+          maximum: 2147483647
+        status:
+          type: "string"
+          enum: ["active","retired"]
+      required: ["rule_key","rule_kind","window_seconds","threshold","rule_id","revision","status"]
+    Metric:
+      type: "object"
+      additionalProperties: false
+      properties:
+        rule_id:
+          type: "string"
+          format: "uuid"
+        starts_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+        ends_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+        numerator:
+          type: "string"
+          pattern: "^[0-9]+$"
+        denominator:
+          type: "string"
+          pattern: "^[0-9]+$"
+        status:
+          type: "string"
+          enum: ["partial","ready","breached","unknown"]
+      required: ["rule_id","starts_at","ends_at","numerator","denominator","status"]
+    Dashboard:
+      type: "object"
+      additionalProperties: false
+      properties:
+        open_count:
+          type: "string"
+          pattern: "^[0-9]+$"
+        investigating_count:
+          type: "string"
+          pattern: "^[0-9]+$"
+        observed_events:
+          type: "string"
+          pattern: "^[0-9]+$"
+        invalid_events:
+          type: "string"
+          pattern: "^[0-9]+$"
+        coverage:
+          type: "string"
+          enum: ["partial","ready","unknown"]
+        as_of:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+      required: ["open_count","investigating_count","observed_events","invalid_events","coverage","as_of"]
+    Incident:
+      type: "object"
+      additionalProperties: false
+      properties:
+        incident_id:
+          type: "string"
+          format: "uuid"
+        source_id:
+          type: "string"
+          format: "uuid"
+        status:
+          type: "string"
+          enum: ["open","investigating","resolved"]
+        last_seen_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+        occurrence_count:
+          type: "string"
+          pattern: "^[0-9]+$"
+        rule_id:
+          type: "string"
+          format: "uuid"
+        version_id:
+          type: "string"
+          format: "uuid"
+      required: ["incident_id","source_id","status","last_seen_at","occurrence_count"]
+    Transition:
+      type: "object"
+      additionalProperties: false
+      properties:
+        status:
+          type: "string"
+          enum: ["investigating","resolved"]
+        reason:
+          type: "string"
+          minLength: 1
+          maxLength: 512
+      required: ["status","reason"]
+      example:
+        status: "resolved"
+        reason: "Reconciled report and verified receipt volume."
+    TimelineEvent:
+      type: "object"
+      additionalProperties: false
+      properties:
+        event_kind:
+          type: "string"
+          minLength: 1
+          maxLength: 40
+        created_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+        actor_id:
+          type: "string"
+          format: "uuid"
+        reason:
+          type: "string"
+          minLength: 1
+          maxLength: 512
+        batch_id:
+          type: "string"
+          format: "uuid"
+        event_position:
+          type: "integer"
+          minimum: 0
+          maximum: 99
+      required: ["event_kind","created_at"]
+    Audit:
+      type: "object"
+      additionalProperties: false
+      properties:
+        action_name:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        resource_kind:
+          type: "string"
+          minLength: 1
+          maxLength: 48
+        resource_uuid:
+          type: "string"
+          format: "uuid"
+        actor_id:
+          type: "string"
+          format: "uuid"
+        outcome:
+          type: "string"
+          enum: ["allowed","denied","failed"]
+        created_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+      required: ["action_name","resource_kind","outcome","created_at"]
+    Health:
+      type: "object"
+      additionalProperties: false
+      properties:
+        status:
+          type: "string"
+          enum: ["live","ready"]
+      required: ["status"]
+    Edge:
+      type: "object"
+      additionalProperties: false
+      properties:
+        upstream_id:
+          type: "string"
+          format: "uuid"
+        downstream_id:
+          type: "string"
+          format: "uuid"
+      required: ["upstream_id","downstream_id"]
+    Impact:
+      type: "object"
+      additionalProperties: false
+      properties:
+        potential_source_ids:
+          type: "array"
+          items:
+            type: "string"
+            format: "uuid"
+          maxItems: 200
+        truncated:
+          type: "boolean"
+      required: ["potential_source_ids","truncated"]
+    Upload:
+      type: "object"
+      additionalProperties: false
+      properties:
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 180
+        file:
+          type: "string"
+          format: "binary"
+          maxLength: 10485760
+      required: ["title","file"]
+    Document:
+      type: "object"
+      additionalProperties: false
+      properties:
+        document_id:
+          type: "string"
+          format: "uuid"
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 180
+        active_version_id:
+          type: "string"
+          format: "uuid"
+      required: ["document_id","title"]
+    DocumentVersion:
+      type: "object"
+      additionalProperties: false
+      properties:
+        version_id:
+          type: "string"
+          format: "uuid"
+        version_no:
+          type: "integer"
+          minimum: 1
+          maximum: 2147483647
+        status:
+          type: "string"
+          enum: ["pending","indexing","ready","failed","purged"]
+        created_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+      required: ["version_id","version_no","status","created_at"]
+    InvestigationInput:
+      type: "object"
+      additionalProperties: false
+      properties:
+        include_knowledge:
+          type: "boolean"
+      required: ["include_knowledge"]
+    Investigation:
+      allOf:
+        - {"if": {"properties": {"status": {"const": "succeeded"}}}, "then": {"required": ["report"]}, "else": {"not": {"required": ["report"]}}}
+        - {"if": {"properties": {"status": {"const": "failed"}}}, "then": {"required": ["failure_code"]}, "else": {"not": {"required": ["failure_code"]}}}
+      type: "object"
+      additionalProperties: false
+      properties:
+        investigation_id:
+          type: "string"
+          format: "uuid"
+        incident_id:
+          type: "string"
+          format: "uuid"
+        status:
+          type: "string"
+          enum: ["pending","running","succeeded","failed"]
+        created_at:
+          type: "string"
+          format: "date-time"
+          pattern: "Z$"
+        report:
+          type: "object"
+          additionalProperties: false
+          properties:
+            observations:
+              type: "array"
+              items:
+                type: "object"
+                additionalProperties: false
+                properties:
+                  finding:
+                    type: "string"
+                    minLength: 1
+                    maxLength: 1024
+                  citation_ids:
+                    type: "array"
+                    items:
+                      type: "string"
+                      format: "uuid"
+                    maxItems: 12
+                    minItems: 1
+                required: ["finding","citation_ids"]
+              maxItems: 20
+            hypotheses:
+              type: "array"
+              items:
+                type: "string"
+                minLength: 1
+                maxLength: 1024
+              maxItems: 10
+            recommendations:
+              type: "array"
+              items:
+                type: "string"
+                minLength: 1
+                maxLength: 1024
+              maxItems: 10
+            limitations:
+              type: "array"
+              items:
+                type: "string"
+                minLength: 1
+                maxLength: 1024
+              maxItems: 10
+            insufficient_evidence:
+              type: "boolean"
+          required: ["observations","hypotheses","recommendations","limitations","insufficient_evidence"]
+        failure_code:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        model:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        input_tokens:
+          type: "string"
+          pattern: "^[0-9]+$"
+        output_tokens:
+          type: "string"
+          pattern: "^[0-9]+$"
+        estimated_usd:
+          type: "string"
+          pattern: "^[0-9]+([.][0-9]{1,6})?$"
+      required: ["investigation_id","incident_id","status","created_at"]
+    Evidence:
+      type: "object"
+      additionalProperties: false
+      properties:
+        citation_id:
+          type: "string"
+          format: "uuid"
+        excerpt:
+          type: "string"
+          minLength: 1
+          maxLength: 1024
+        kind:
+          type: "string"
+          enum: ["incident","validation","document"]
+        version_id:
+          type: "string"
+          format: "uuid"
+      required: ["citation_id","excerpt","kind"]
+    Stream:
+      type: "string"
+      description: "SSE refresh hints only. Re-read an authorized snapshot."
+      example: "event: refresh\ndata: {}\n\n"
+    TenantPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Tenant"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    MemberPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Member"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    ProjectPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Project"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    SourcePage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Source"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    KeyPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Key"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    ContractPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Contract"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    VersionInfoPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/VersionInfo"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    BatchPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Batch"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    FailurePage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Failure"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    RulePage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Rule"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    MetricPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Metric"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    IncidentPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Incident"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+      example:
+        items: []
+        next_cursor: null
+    TimelineEventPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/TimelineEvent"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    AuditPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Audit"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    EdgePage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Edge"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    DocumentPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Document"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    DocumentVersionPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/DocumentVersion"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    InvestigationPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Investigation"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
+    EvidencePage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","next_cursor"]
+      properties:
+        items:
+          type: "array"
+          maxItems: 100
+          items: {"$ref":"#/components/schemas/Evidence"}
+        next_cursor:
+          type: ["string","null"]
+          maxLength: 2048
